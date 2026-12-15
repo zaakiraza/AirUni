@@ -12,8 +12,8 @@ const pick = (u) => ({
   university: u.university ?? '',
   department: u.department ?? '',
   bio: u.bio ?? '',
-  offeredSkills: u.offeredSkills ?? [],
-  desiredSkills: u.desiredSkills ?? [],
+  offeredSkills: (u.offeredSkills ?? []).map((s) => s.name),
+  desiredSkills: (u.desiredSkills ?? []).map((s) => s.name),
 })
 
 export default function Profile() {

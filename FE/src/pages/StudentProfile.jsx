@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { matchApi } from '../api/match.api'
+import RequestModal from '../components/RequestModal'
 import MatchSummary from '../components/MatchSummary'
 import { userApi } from '../api/user.api'
 import { useAuth } from '../hooks/useAuth'
@@ -13,6 +14,7 @@ export default function StudentProfile() {
   const [student, setStudent] = useState(null)
   const [error, setError] = useState('')
   const [match, setMatch] = useState(null)
+  const [requesting, setRequesting] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -51,7 +53,12 @@ export default function StudentProfile() {
         <SkillTags skills={student.offeredSkills} variant="offer" />
         <h3>Wants to learn</h3>
         <SkillTags skills={student.desiredSkills} variant="want" />
-        {me.id === student.id && <p><Link to="/profile">Edit my profile</Link></p>}
+        {me.id === student.id ? (
+          <p><Link to="/profile">Edit my profile</Link></p>
+        ) : (
+          <button className="btn" onClick={() => setRequesting(true)}>Request skill swap</button>
+        )}
+        {requesting && <RequestModal student={student} match={match} onClose={() => setRequesting(false)} />}
       </div>
     </div>
   )

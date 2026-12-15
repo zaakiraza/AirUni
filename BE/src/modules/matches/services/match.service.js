@@ -1,13 +1,17 @@
 import { userRepo } from "../../users/repos/user.repo.js";
+import { toStudent, skillView } from "../../skills/services/skill.service.js";
 import { ApiError } from "../../../utils/ApiError.js";
-import { pairSkills } from "../utils/skillMatcher.js";
 
-// Compare `me` with `other`.
-//  theyTeach: things I want that they offer   (I learn)
-//  youTeach:  things they want that I offer   (I teach)
+const id = (s) => String(s._id ?? s.id);
+
+// Compare `me` with `other` using skill ids (works for mongoose docs and lean objects).
+//  theyTeach: skills I want that they offer   (I learn)
+//  youTeach:  skills they want that I offer   (I teach)
 export function computeMatch(me, other) {
-  const theyTeach = pairSkills(me.desiredSkills, other.offeredSkills).map((p) => ({ want: p.wanted, offer: p.offered }));
-  const youTeach = pairSkills(other.desiredSkills, me.offeredSkills).map((p) => ({ want: p.wanted, offer: p.offered }));
+  const wantedByMe = new Set(me.desiredSkills.map(id));
+  const wantedByThem = new Set(other.desiredSkills.map(id));
+  const theyTeach = other.offeredSkills.filter((s) => wantedByMe.has(id(s))).map(skillView);
+  const youTeach = me.offeredSkills.filter((s) => wantedByThem.has(id(s))).map(skillView);
   if (!theyTeach.length && !youTeach.length) return null;
 
   const coverageMe = me.desiredSkills.length ? theyTeach.length / me.desiredSkills.length : 0;
@@ -20,8 +24,8 @@ export function computeMatch(me, other) {
     : Math.round(45 * (theyTeach.length ? coverageMe : coverageThem));
 
   const parts = [];
-  if (youTeach.length) parts.push(`You teach ${youTeach.map((s) => s.offer).join(", ")}`);
-  if (theyTeach.length) parts.push(`they teach ${theyTeach.map((s) => s.offer).join(", ")}`);
+  if (youTeach.length) parts.push(`You teach ${youTeach.map((s) => s.name).join(", ")}`);
+  if (theyTeach.length) parts.push(`they teach ${theyTeach.map((s) => s.name).join(", ")}`);
 
   return {
     type: mutual ? "mutual" : "partial",
@@ -31,8 +35,6 @@ export function computeMatch(me, other) {
     reason: parts.join(" ↔ ") + (mutual ? "" : " (one-way)"),
   };
 }
-
-const toStudent = ({ _id, ...rest }) => ({ id: _id, ...rest });
 
 export const matchService = {
   async list(me, { type, limit }) {

@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import RequestModal from './RequestModal'
 import MatchSummary from './MatchSummary'
 
 export default function MatchCard({ item }) {
   const { student, score, type } = item
+  const [open, setOpen] = useState(false)
   return (
     <div className="card match-card">
       <div className={`score score-${type}`}>
@@ -14,7 +17,11 @@ export default function MatchCard({ item }) {
         <p className="muted">{[student.department, student.university].filter(Boolean).join(' · ')}</p>
         <MatchSummary match={item} />
       </div>
-      <Link className="btn btn-outline" to={`/students/${student.id}`}>View profile</Link>
+      <div className="match-actions">
+        <button className="btn btn-sm" onClick={() => setOpen(true)}>Request swap</button>
+        <Link className="btn btn-outline btn-sm" to={`/students/${student.id}`}>Profile</Link>
+      </div>
+      {open && <RequestModal student={student} match={item} onClose={() => setOpen(false)} />}
     </div>
   )
 }

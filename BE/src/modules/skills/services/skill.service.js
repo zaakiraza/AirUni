@@ -1,9 +1,14 @@
 import { userRepo } from "../../users/repos/user.repo.js";
-import { CATALOG, CATEGORY_NAMES, categorize } from "../data/catalog.js";
+import { CATALOG, CATEGORY_NAMES } from "../data/catalog.js";
+import { skillKey } from "../utils/skillKey.js";
 
-const key = (s) => s.toLowerCase();
-const toStudent = ({ _id, ...rest }) => ({ id: _id, ...rest });
-const hasSkill = (list, skill) => list.some((s) => key(s) === key(skill));
+const skillView = (s) => ({ id: s._id, name: s.name, category: s.category });
+const toStudent = ({ _id, offeredSkills, desiredSkills, ...rest }) => ({
+  id: _id,
+  ...rest,
+  offeredSkills: offeredSkills.map(skillView),
+  desiredSkills: desiredSkills.map(skillView),
+});
 
 export const skillService = {
   categories: () => ({
@@ -17,24 +22,25 @@ export const skillService = {
     const map = new Map();
     for (const u of users) {
       for (const [list, field] of [[u.offeredSkills, "offerers"], [u.desiredSkills, "seekers"]]) {
-        for (const name of list) {
-          const k = key(name);
-          if (!map.has(k)) map.set(k, { name, category: categorize(name), offerers: [], seekers: [] });
-          map.get(k)[field].push({ id: u._id, name: u.name });
+        for (const s of list) {
+          const id = String(s._id);
+          if (!map.has(id)) map.set(id, { skill: skillView(s), offerers: [], seekers: [] });
+          map.get(id)[field].push({ id: u._id, name: u.name });
         }
       }
     }
     const primary = type === "desired" ? "seekers" : "offerers";
     return [...map.values()]
-      .filter((s) => s[primary].length)
-      .filter((s) => !category || s.category === category)
-      .filter((s) => !q || key(s.name).includes(key(q)))
-      .map((s) => ({
-        name: s.name,
-        category: s.category,
-        offeredCount: s.offerers.length,
-        wantedCount: s.seekers.length,
-        people: s[primary].slice(0, 4),
+      .filter((e) => e[primary].length)
+      .filter((e) => !category || e.skill.category === category)
+      .filter((e) => !q || e.skill.name.toLowerCase().includes(q.toLowerCase()))
+      .map((e) => ({
+        id: e.skill.id,
+        name: e.skill.name,
+        category: e.skill.category,
+        offeredCount: e.offerers.length,
+        wantedCount: e.seekers.length,
+        people: e[primary].slice(0, 4),
       }))
       .sort((a, b) => b.offeredCount + b.wantedCount - (a.offeredCount + a.wantedCount) || a.name.localeCompare(b.name));
   },
@@ -44,14 +50,15 @@ export const skillService = {
     const users = await userRepo.findAllPublic(meId);
     const pools = (u) =>
       type === "offered" ? u.offeredSkills : type === "desired" ? u.desiredSkills : [...u.offeredSkills, ...u.desiredSkills];
+    const skillK = skill ? skillKey(skill) : null;
 
     const filtered = users.filter((u) => {
       const skills = pools(u);
-      if (skill && !hasSkill(skills, skill)) return false;
-      if (category && !skills.some((s) => categorize(s) === category)) return false;
+      if (skillK && !skills.some((s) => s.key === skillK)) return false;
+      if (category && !skills.some((s) => s.category === category)) return false;
       if (q) {
-        const needle = key(q);
-        const haystack = [u.name, u.university, u.department, ...skills].filter(Boolean).map(key);
+        const needle = q.toLowerCase();
+        const haystack = [u.name, u.university, u.department, ...skills.map((s) => s.name)].filter(Boolean).map((h) => h.toLowerCase());
         if (!haystack.some((h) => h.includes(needle))) return false;
       }
       return true;
@@ -63,3 +70,5 @@ export const skillService = {
     return { students, total, page, pages: Math.max(1, Math.ceil(total / limit)) };
   },
 };
+
+export { toStudent, skillView };

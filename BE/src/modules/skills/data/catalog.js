@@ -4,7 +4,7 @@ export const OTHER_CATEGORY = "Other";
 export const CATALOG = [
   {
     name: "Programming",
-    keywords: ["python", "java", "c++", "c#", "react", "node", "express", "mongo", "sql", "html", "css", "php", "django", "flutter", "android", "programming", "coding", "web dev", "development", "git", "dsa", "algorithm", "machine learning", "data science", "cyber"],
+    keywords: ["python", "java", "javascript", "typescript", "js", "c++", "c#", "react", "node", "express", "mongo", "sql", "html", "css", "php", "django", "flutter", "android", "programming", "coding", "web dev", "development", "git", "dsa", "algorithm", "machine learning", "data science", "cyber"],
     suggestions: ["Python Programming", "JavaScript", "React", "Node.js", "Java", "C++", "Web Development", "Mobile App Development", "Data Science", "SQL & Databases"],
   },
   {

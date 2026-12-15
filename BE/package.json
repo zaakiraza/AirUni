@@ -7,7 +7,9 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node --watch app.js",
-    "seed": "node src/scripts/seed.js"
+    "seed": "node src/scripts/seed.js",
+    "migrate:skills": "node src/scripts/migrate-skills.js",
+    "fix:skills": "node src/scripts/fix-skills.js"
   },
   "keywords": [],
   "author": "",

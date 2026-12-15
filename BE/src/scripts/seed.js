@@ -2,6 +2,7 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { connectDB } from "../config/db.js";
+import { resolveSkillIds } from "../modules/skills/services/skill-resolver.service.js";
 import { userRepo } from "../modules/users/repos/user.repo.js";
 
 const PASSWORD = "password123";
@@ -28,7 +29,11 @@ const password = await bcrypt.hash(PASSWORD, 10);
 let created = 0;
 for (const [name, email, department, bio, offeredSkills, desiredSkills] of students) {
   if (await userRepo.findByEmail(email)) continue;
-  await userRepo.create({ name, email, password, university: "Air University", department, bio, offeredSkills, desiredSkills });
+  await userRepo.create({
+    name, email, password, university: "Air University", department, bio,
+    offeredSkills: await resolveSkillIds(offeredSkills),
+    desiredSkills: await resolveSkillIds(desiredSkills),
+  });
   created++;
 }
 console.log(`Seeded ${created} new students (${students.length - created} already existed). Password for all: ${PASSWORD}`);
