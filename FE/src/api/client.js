@@ -4,7 +4,10 @@ import { storage } from '../utils/storage'
 
 export const AUTH_LOGOUT_EVENT = 'auth:logout'
 
-const client = axios.create({ baseURL: '/api', timeout: 15000 })
+const client = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api',
+  timeout: 15000,
+})
 
 // Request: attach JWT
 client.interceptors.request.use((config) => {
@@ -23,6 +26,7 @@ client.interceptors.response.use(
       status: status ?? 0,
       message: body?.message || (error.request ? 'Network error. Check your connection.' : error.message),
       errors: body?.errors, // [{ field, message }] from validation
+      code: body?.code, // machine-readable reason, e.g. EMAIL_NOT_VERIFIED
     }
 
     // Expired/invalid session -> global logout (skip for login/register attempts)

@@ -25,5 +25,5 @@ export function errorHandler(err, _req, res, _next) {
     message = "Internal server error";
     errors = undefined;
   }
-  res.status(status).json({ success: false, message, errors });
+  res.status(status).json({ success: false, message, errors, code: status < 500 ? err.code : undefined });
 }

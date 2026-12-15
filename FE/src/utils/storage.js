@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'skillswap_token'
+const TOKEN_KEY = 'taleemlink_token'
 
 export const storage = {
   getToken: () => localStorage.getItem(TOKEN_KEY),

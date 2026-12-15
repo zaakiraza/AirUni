@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { faXmark } from '@fortawesome/free-solid-svg-icons'
+import Icon from './Icon'
 
 export default function Modal({ title, onClose, children }) {
   useEffect(() => {
@@ -9,10 +11,10 @@ export default function Modal({ title, onClose, children }) {
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="modal card" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn" aria-label="Close" onClick={onClose}>×</button>
+          <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon icon={faXmark} /></button>
         </div>
         {children}
       </div>

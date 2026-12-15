@@ -33,15 +33,17 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = useCallback((payload) => handleAuth(authApi.login(payload)), [handleAuth])
-  const register = useCallback((payload) => handleAuth(authApi.register(payload)), [handleAuth])
+  // registering only creates an unverified account; the session starts after verifyEmail()
+  const register = useCallback(async (payload) => (await authApi.register(payload)).data, [])
+  const verifyEmail = useCallback((payload) => handleAuth(authApi.verifyEmail(payload)), [handleAuth])
   const logout = useCallback(() => {
     storage.clearToken()
     setUser(null)
   }, [])
 
   const value = useMemo(
-    () => ({ user, loading, isAuthenticated: !!user, login, register, logout, setUser }),
-    [user, loading, login, register, logout],
+    () => ({ user, loading, isAuthenticated: !!user, login, register, verifyEmail, logout, setUser }),
+    [user, loading, login, register, verifyEmail, logout],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

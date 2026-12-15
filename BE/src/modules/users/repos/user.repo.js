@@ -23,6 +23,14 @@ export const userRepo = {
       .lean(),
   deleteById: (id) => User.findByIdAndDelete(id),
   count: (filter = {}) => User.countDocuments(filter),
+  findByEmailWithOtp: (email) =>
+    User.findOne({ email }).select("+otpHash +otpExpiresAt +otpAttempts +otpSentAt +password"),
+  setOtp: (id, otpHash, otpExpiresAt) =>
+    User.updateOne({ _id: id }, { otpHash, otpExpiresAt, otpAttempts: 0, otpSentAt: new Date() }),
+  bumpOtpAttempts: (id) => User.updateOne({ _id: id }, { $inc: { otpAttempts: 1 } }),
+  markVerified: (id) =>
+    User.updateOne({ _id: id }, { emailVerified: true, $unset: { otpHash: 1, otpExpiresAt: 1, otpSentAt: 1 }, otpAttempts: 0 }),
+  updateUnverified: (id, data) => User.updateOne({ _id: id, emailVerified: false }, data),
   findByEmail: (email) => User.findOne({ email }),
   findByEmailWithPassword: (email) => User.findOne({ email }).select("+password").populate(SKILLS),
 };

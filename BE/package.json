@@ -9,7 +9,9 @@
     "start": "node --watch app.js",
     "seed": "node src/scripts/seed.js",
     "migrate:skills": "node src/scripts/migrate-skills.js",
-    "fix:skills": "node src/scripts/fix-skills.js"
+    "fix:skills": "node src/scripts/fix-skills.js",
+    "migrate:verified": "node src/scripts/migrate-verified.js",
+    "check:smtp": "node src/scripts/check-smtp.js"
   },
   "keywords": [],
   "author": "",
@@ -24,6 +26,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.5",
     "morgan": "^1.12.1",
+    "nodemailer": "^10.6.7",
     "zod": "^4.6.7"
   }
 }

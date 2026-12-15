@@ -9,7 +9,7 @@ export const userService = {
     if (!user) throw new ApiError(404, "Student not found");
     const canSeeEmail = viewer.id === id || viewer.role === ROLES.ADMIN;
     if (canSeeEmail) return user;
-    const { email: _email, ...publicUser } = user.toJSON();
+    const { email: _email, phone: _phone, ...publicUser } = user.toJSON();
     return publicUser;
   },
 

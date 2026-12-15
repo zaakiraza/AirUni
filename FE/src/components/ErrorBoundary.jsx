@@ -11,8 +11,9 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.hasError) return this.props.children
     return (
-      <div className="center-card">
-        <h2>Something went wrong</h2>
+      <div className="container narrow" style={{ textAlign: 'center', paddingTop: 80 }}>
+        <h1>Something went wrong</h1>
+        <p className="muted">Please reload the page and try again.</p>
         <button className="btn" onClick={() => window.location.assign('/')}>Reload</button>
       </div>
     )

@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { faXmark } from '@fortawesome/free-solid-svg-icons'
+import Icon from './Icon'
 
-// Tag editor: type a skill, press Enter or comma to add; click × to remove
-export default function SkillInput({ label, value, onChange, placeholder, error, suggestions = [] }) {
+// Tag editor: type a skill, press Enter or comma to add; click the x to remove
+export default function SkillInput({ label, value, onChange, placeholder, error, suggestions = [], variant = 'offer' }) {
   const [text, setText] = useState('')
+  const listId = useId()
 
   const add = () => {
     const skill = text.trim()
-    if (skill && !value.some((s) => s.toLowerCase() === skill.toLowerCase())) {
-      onChange([...value, skill])
-    }
+    if (skill && !value.some((s) => s.toLowerCase() === skill.toLowerCase())) onChange([...value, skill])
     setText('')
   }
 
@@ -23,17 +24,17 @@ export default function SkillInput({ label, value, onChange, placeholder, error,
 
   return (
     <div className="field">
-      <span>{label}</span>
+      <span className="field-label">{label}</span>
       <div className={`tag-input ${error ? 'invalid' : ''}`}>
         {value.map((s) => (
-          <span key={s} className="tag">
+          <span key={s} className={`tag tag-${variant}`}>
             {s}
-            <button type="button" aria-label={`Remove ${s}`} onClick={() => onChange(value.filter((x) => x !== s))}>×</button>
+            <button type="button" aria-label={`Remove ${s}`} onClick={() => onChange(value.filter((x) => x !== s))}><Icon icon={faXmark} /></button>
           </span>
         ))}
-        <input list={`sugg-${label}`} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} onBlur={add} placeholder={placeholder} />
+        <input list={listId} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} onBlur={add} placeholder={value.length ? '' : placeholder} />
       </div>
-      <datalist id={`sugg-${label}`}>{suggestions.map((s) => <option key={s} value={s} />)}</datalist>
+      <datalist id={listId}>{suggestions.map((s) => <option key={s} value={s} />)}</datalist>
       {error && <small className="field-error">{error}</small>}
     </div>
   )

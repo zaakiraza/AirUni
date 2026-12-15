@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { faPaperPlane, faPen } from '@fortawesome/free-solid-svg-icons'
+import { aiApi } from '../api/ai.api'
 import { exchangeApi } from '../api/exchange.api'
 import { useAuth } from '../hooks/useAuth'
+import Icon from './Icon'
 import Modal from './Modal'
 
 // student: { id, name, offeredSkills: [{id,name}] }   match: optional, used to preselect skills
@@ -14,8 +17,21 @@ export default function RequestModal({ student, match, onClose, onSent }) {
   const [wantSkillId, setWant] = useState(match?.theyTeach?.[0]?.id || theirs[0]?.id || '')
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
+  const [drafting, setDrafting] = useState(false)
 
   const cannotSend = !mine.length || !theirs.length
+
+  const draft = async () => {
+    setDrafting(true)
+    try {
+      const { data } = await aiApi.requestMessage({ recipientId: student.id, offerSkillId, wantSkillId })
+      setMessage(data.message)
+    } catch (err) {
+      if (err.status && err.status < 500) toast.error(err.message)
+    } finally {
+      setDrafting(false)
+    }
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -33,7 +49,7 @@ export default function RequestModal({ student, match, onClose, onSent }) {
   }
 
   return (
-    <Modal title={`Request a swap with ${student.name}`} onClose={onClose}>
+    <Modal title={`Swap skills with ${student.name.split(' ')[0]}`} onClose={onClose}>
       {cannotSend ? (
         <p className="muted">
           {!mine.length
@@ -43,22 +59,25 @@ export default function RequestModal({ student, match, onClose, onSent }) {
       ) : (
         <form onSubmit={submit}>
           <label className="field">
-            <span>I will teach</span>
+            <span className="field-label">I will teach</span>
             <select value={offerSkillId} onChange={(e) => setOffer(e.target.value)}>
               {mine.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
           <label className="field">
-            <span>I want to learn</span>
+            <span className="field-label">I want to learn</span>
             <select value={wantSkillId} onChange={(e) => setWant(e.target.value)}>
               {theirs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
           <label className="field">
-            <span>Message (optional)</span>
-            <textarea rows={3} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Say hi and suggest when you can meet" />
+            <span className="field-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+              Message (optional)
+              <button type="button" className="link" onClick={draft} disabled={drafting}><Icon icon={faPen} /> {drafting ? 'Writing...' : 'Write it for me'}</button>
+            </span>
+            <textarea rows={4} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Say hi and suggest when you could meet" />
           </label>
-          <button className="btn" disabled={sending}>{sending ? 'Sending…' : 'Send request'}</button>
+          <button className="btn btn-block" disabled={sending}><Icon icon={faPaperPlane} />{sending ? 'Sending...' : 'Send request'}</button>
         </form>
       )}
     </Modal>

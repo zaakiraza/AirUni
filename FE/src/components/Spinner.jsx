@@ -1,7 +1,7 @@
 export default function Spinner({ fullPage }) {
   return (
-    <div className={fullPage ? 'spinner-page' : undefined}>
-      <div className="spinner" aria-label="Loading" />
+    <div className={fullPage ? 'spinner-page' : 'spinner-inline'}>
+      <div className="spinner" role="status" aria-label="Loading" />
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { exchangeRepo } from "../repos/exchange.repo.js";
 import { userRepo } from "../../users/repos/user.repo.js";
+import { reviewRepo } from "../../reviews/repos/review.repo.js";
+import { notifyExchange } from "../../notifications/services/notification.service.js";
 import { ApiError } from "../../../utils/ApiError.js";
 import { EXCHANGE_STATUS as S } from "../../../constants/exchangeStatus.js";
 
@@ -14,6 +16,26 @@ const TRANSITIONS = {
   cancel: { by: "requester", from: [S.PENDING], to: S.CANCELLED },
   complete: { by: "either", from: [S.ACCEPTED], to: S.COMPLETED },
 };
+
+// Contact details (email/phone) are only revealed once a swap is accepted or completed
+const CONTACT_VISIBLE = [S.ACCEPTED, S.COMPLETED];
+
+function present(exchange, reviewed) {
+  const json = exchange.toJSON();
+  json.reviewedByMe = reviewed.has(String(exchange._id));
+  if (!CONTACT_VISIBLE.includes(exchange.status)) {
+    for (const party of [json.requester, json.recipient]) {
+      delete party.email;
+      delete party.phone;
+    }
+  }
+  return json;
+}
+
+async function presentMany(me, exchanges) {
+  const reviewed = await reviewRepo.reviewedExchangeIds(me._id, exchanges.map((e) => e._id));
+  return exchanges.map((e) => present(e, reviewed));
+}
 
 async function loadForParticipant(userId, id) {
   const exchange = await exchangeRepo.findById(id);
@@ -38,15 +60,24 @@ export const exchangeService = {
       offerSkill: new mongoose.Types.ObjectId(offerSkillId),
       wantSkill: new mongoose.Types.ObjectId(wantSkillId),
     };
+    if (await exchangeRepo.findActiveBetween(me._id, recipient._id)) {
+      throw new ApiError(409, `You already have an active swap with ${recipient.name}. Finish it before starting another.`, undefined, "ACTIVE_SWAP_EXISTS");
+    }
     if (await exchangeRepo.findDuplicatePending(data)) {
       throw new ApiError(409, "You already have a pending request for this swap");
     }
-    return exchangeRepo.create({ ...data, message });
+    const created = await exchangeRepo.create({ ...data, message });
+    notifyExchange("created", created, me.id);
+    return (await presentMany(me, [created]))[0];
   },
 
-  list: (me, query) => exchangeRepo.listForUser(me._id, query),
+  async list(me, query) {
+    return presentMany(me, await exchangeRepo.listForUser(me._id, query));
+  },
 
-  get: (me, id) => loadForParticipant(me.id, id),
+  async get(me, id) {
+    return (await presentMany(me, [await loadForParticipant(me.id, id)]))[0];
+  },
 
   async act(me, id, action) {
     const exchange = await loadForParticipant(me.id, id);
@@ -60,19 +91,22 @@ export const exchangeService = {
       throw new ApiError(409, `Cannot ${action} an exchange that is ${exchange.status}`);
     }
     const now = new Date();
-    return exchangeRepo.updateStatus(id, {
+    const updated = await exchangeRepo.updateStatus(id, {
       status: rule.to,
       ...(rule.to === S.COMPLETED ? { completedAt: now } : { respondedAt: now }),
     });
+    notifyExchange({ accepted: "accepted", rejected: "rejected", cancelled: "cancelled", completed: "completed" }[rule.to], updated, me.id);
+    return (await presentMany(me, [updated]))[0];
   },
 
   async summary(me) {
-    const [rows, incomingPending] = await Promise.all([
+    const [rows, incomingPending, activePartnerIds] = await Promise.all([
       exchangeRepo.countByStatus(me._id),
       exchangeRepo.countIncomingPending(me._id),
+      exchangeRepo.activePartnerIds(me._id),
     ]);
     const counts = Object.fromEntries(Object.values(S).map((s) => [s, 0]));
     rows.forEach((r) => (counts[r._id] = r.count));
-    return { ...counts, incomingPending };
+    return { ...counts, incomingPending, activePartnerIds };
   },
 };

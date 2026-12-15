@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import {
+  faBookOpenReader, faChalkboardUser, faLayerGroup, faMagnifyingGlass, faPeopleArrows, faUsers, faXmark, faMagnifyingGlassMinus,
+} from '@fortawesome/free-solid-svg-icons'
 import { skillApi } from '../api/skill.api'
 import { useAuth } from '../hooks/useAuth'
 import { useDebounce } from '../hooks/useDebounce'
 import CategoryChips from '../components/CategoryChips'
+import EmptyState from '../components/EmptyState'
+import Icon from '../components/Icon'
 import SkillCard from '../components/SkillCard'
-import StudentCard from '../components/StudentCard'
 import Spinner from '../components/Spinner'
+import StudentCard from '../components/StudentCard'
 
 export default function Marketplace() {
   const { user } = useAuth()
@@ -22,9 +27,9 @@ export default function Marketplace() {
   const q = useDebounce(search)
 
   const [categories, setCategories] = useState([])
-  const [result, setResult] = useState({ key: '', data: null, failed: false })
+  const [result, setResult] = useState({ key: '', data: null })
 
-  // Update URL params (single source of truth for filters)
+  // URL params are the single source of truth for filters
   const setFilter = (changes) =>
     setParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -48,58 +53,72 @@ export default function Marketplace() {
       ? skillApi.listSkills(query)
       : skillApi.listStudents({ ...query, skill: skill || undefined, page })
     request
-      .then(({ data }) => active && setResult({ key: requestKey, data, failed: false }))
+      .then(({ data }) => active && setResult({ key: requestKey, data }))
       .catch((err) => {
         if (!active) return
         toast.error(err.message)
-        setResult({ key: requestKey, data: null, failed: true })
+        setResult({ key: requestKey, data: null })
       })
     return () => { active = false }
   }, [requestKey, view, type, category, skill, page, q])
 
   const openSkill = (s) => setFilter({ view: 'students', skill: s.name, category: '' })
-
   const items = view === 'skills' ? data?.skills : data?.students
+  const nothingYet = !q && !category && !skill
 
   return (
     <div className="container">
-      <h1>Skill Marketplace</h1>
-      <p className="muted">Hi {user.name.split(' ')[0]}, find students to swap skills with — no money involved.</p>
+      <section className="hero">
+        <div>
+          <h1>Hi {user.name.split(' ')[0]}, what would you like to learn today?</h1>
+          <p>Browse what other students can teach, or let us find people who want what you know.</p>
+        </div>
+        <Link to="/matches" className="btn btn-light"><Icon icon={faPeopleArrows} />See my matches</Link>
+      </section>
 
       <div className="toolbar">
-        <input className="search" placeholder="Search skills, students, university…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <div className="segmented">
-          <button className={view === 'skills' ? 'active' : ''} onClick={() => setFilter({ view: 'skills', skill: '' })}>Skills</button>
-          <button className={view === 'students' ? 'active' : ''} onClick={() => setFilter({ view: 'students' })}>Students</button>
+        <label className="search-box">
+          <Icon icon={faMagnifyingGlass} />
+          <input placeholder="Search skills, students or university" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <div className="segmented" role="group" aria-label="View">
+          <button className={view === 'skills' ? 'active' : ''} onClick={() => setFilter({ view: 'skills', skill: '' })}><Icon icon={faLayerGroup} />Skills</button>
+          <button className={view === 'students' ? 'active' : ''} onClick={() => setFilter({ view: 'students' })}><Icon icon={faUsers} />Students</button>
         </div>
-        <div className="segmented">
-          <button className={type === 'offered' ? 'active' : ''} onClick={() => setFilter({ type: '' })}>Offering</button>
-          <button className={type === 'desired' ? 'active' : ''} onClick={() => setFilter({ type: 'desired' })}>Looking for</button>
+        <div className="segmented" role="group" aria-label="Type">
+          <button className={type === 'offered' ? 'active' : ''} onClick={() => setFilter({ type: '' })}><Icon icon={faChalkboardUser} />Teaching</button>
+          <button className={type === 'desired' ? 'active' : ''} onClick={() => setFilter({ type: 'desired' })}><Icon icon={faBookOpenReader} />Looking for</button>
         </div>
       </div>
 
       <CategoryChips categories={categories} value={category} onChange={(c) => setFilter({ category: c })} />
 
       {skill && (
-        <p>
-          Showing students {type === 'desired' ? 'looking for' : 'offering'} <b>{skill}</b>{' '}
-          <button className="link" onClick={() => setFilter({ skill: '', view: 'skills' })}>✕ clear</button>
-        </p>
+        <div className="filter-note">
+          <span>Showing students {type === 'desired' ? 'looking for' : 'teaching'} <b>{skill}</b></span>
+          <button className="link" onClick={() => setFilter({ skill: '', view: 'skills' })}><Icon icon={faXmark} /> Clear</button>
+        </div>
       )}
 
       {loading ? <Spinner /> : !items?.length ? (
-        <div className="empty card">Nothing found. Try another search or category.</div>
+        <EmptyState
+          icon={faMagnifyingGlassMinus}
+          title={nothingYet ? 'No skills here yet' : 'Nothing matches your search'}
+          action={nothingYet && <Link to="/profile" className="btn btn-sm">Add your skills</Link>}
+        >
+          {nothingYet ? 'As students add the skills they can teach, they will show up here.' : 'Try a different word or pick another category.'}
+        </EmptyState>
       ) : view === 'skills' ? (
-        <div className="grid">{items.map((s) => <SkillCard key={s.name} skill={s} onClick={openSkill} />)}</div>
+        <div className="grid">{items.map((s) => <SkillCard key={s.id} skill={s} onClick={openSkill} />)}</div>
       ) : (
         <>
-          <p className="muted">{data.total} student{data.total === 1 ? '' : 's'}</p>
+          <p className="muted">{data.total} student{data.total === 1 ? '' : 's'} found</p>
           <div className="grid">{items.map((s) => <StudentCard key={s.id} student={s} />)}</div>
           {data.pages > 1 && (
             <div className="pager">
-              <button className="btn btn-outline" disabled={page <= 1} onClick={() => setFilter({ page: page - 1 })}>Prev</button>
+              <button className="btn btn-sm btn-outline" disabled={page <= 1} onClick={() => setFilter({ page: page - 1 })}>Previous</button>
               <span>Page {page} of {data.pages}</span>
-              <button className="btn btn-outline" disabled={page >= data.pages} onClick={() => setFilter({ page: page + 1 })}>Next</button>
+              <button className="btn btn-sm btn-outline" disabled={page >= data.pages} onClick={() => setFilter({ page: page + 1 })}>Next</button>
             </div>
           )}
         </>

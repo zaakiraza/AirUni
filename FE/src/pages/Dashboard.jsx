@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { faBolt, faCircleCheck, faHourglassHalf, faInbox, faPaperPlane } from '@fortawesome/free-solid-svg-icons'
 import { exchangeApi } from '../api/exchange.api'
 import { useAuth } from '../hooks/useAuth'
+import EmptyState from '../components/EmptyState'
 import ExchangeCard from '../components/ExchangeCard'
+import Icon from '../components/Icon'
 import Spinner from '../components/Spinner'
 
 const TABS = [
-  { id: 'pending', label: 'Pending', statuses: ['pending'], empty: 'No pending requests.' },
-  { id: 'active', label: 'Active', statuses: ['accepted'], empty: 'No active exchanges. Accepted swaps show up here.' },
-  { id: 'completed', label: 'Completed', statuses: ['completed'], empty: 'No completed exchanges yet.' },
-  { id: 'closed', label: 'Rejected / Cancelled', statuses: ['rejected', 'cancelled'], empty: 'Nothing here.' },
+  { id: 'pending', label: 'Pending', statuses: ['pending'], empty: 'No pending requests right now.' },
+  { id: 'active', label: 'Active', statuses: ['accepted'], empty: 'Accepted swaps show up here.' },
+  { id: 'completed', label: 'Completed', statuses: ['completed'], empty: 'Finished swaps will be listed here.' },
+  { id: 'closed', label: 'Declined / Cancelled', statuses: ['rejected', 'cancelled'], empty: 'Nothing here.' },
 ]
-const ACTION_TEXT = { accept: 'accepted', reject: 'rejected', cancel: 'cancelled', complete: 'marked completed' }
+const ACTION_TEXT = { accept: 'accepted', reject: 'declined', cancel: 'cancelled', complete: 'marked as completed' }
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -68,19 +71,33 @@ export default function Dashboard() {
 
   const renderList = (list) => (
     <div className="stack">
-      {list.map((e) => <ExchangeCard key={e.id} exchange={e} meId={user.id} busy={busyId === e.id} onAction={onAction} />)}
+      {list.map((e) => (
+        <ExchangeCard key={e.id} exchange={e} meId={user.id} busy={busyId === e.id} onAction={onAction} onReviewed={() => setReloads((n) => n + 1)} />
+      ))}
     </div>
   )
 
+  const STAT_CARDS = [
+    { icon: faInbox, label: 'Waiting for your reply', value: stats.incoming, tab: 'pending', color: '#b45309', bg: '#fef3c7' },
+    { icon: faPaperPlane, label: 'Sent, awaiting reply', value: stats.sent, tab: 'pending', color: '#1c64c4', bg: '#e5f0ff' },
+    { icon: faBolt, label: 'Active swaps', value: stats.active, tab: 'active', color: '#0f766e', bg: '#e6f5f2' },
+    { icon: faCircleCheck, label: 'Completed', value: stats.completed, tab: 'completed', color: '#1f7a3a', bg: '#dcf5e4' },
+  ]
+
   return (
     <div className="container narrow">
-      <h1>My exchanges</h1>
+      <div className="page-head">
+        <h1>My exchanges</h1>
+        <p>Everything you've sent, received and completed, in one place.</p>
+      </div>
 
-      <div className="stats stats-4">
-        <button className="card stat" onClick={() => setTab('pending')}><b>{stats.incoming}</b><span>Waiting for your reply</span></button>
-        <button className="card stat" onClick={() => setTab('pending')}><b>{stats.sent}</b><span>Sent, awaiting reply</span></button>
-        <button className="card stat" onClick={() => setTab('active')}><b>{stats.active}</b><span>Active swaps</span></button>
-        <button className="card stat" onClick={() => setTab('completed')}><b>{stats.completed}</b><span>Completed</span></button>
+      <div className="stats">
+        {STAT_CARDS.map((s) => (
+          <button key={s.label} className="card card-click stat" onClick={() => setTab(s.tab)}>
+            <span className="stat-icon" style={{ background: s.bg, color: s.color }}><Icon icon={s.icon} /></span>
+            <span><b>{s.value}</b><span className="label">{s.label}</span></span>
+          </button>
+        ))}
       </div>
 
       <div className="tabs" role="tablist">
@@ -92,11 +109,13 @@ export default function Dashboard() {
       </div>
 
       {!exchanges ? <Spinner /> : !items.length ? (
-        <div className="empty card">
-          {stats.total === 0
-            ? <>No exchanges yet. Check your <Link to="/matches">matches</Link> or the <Link to="/">marketplace</Link> to send your first request.</>
-            : current.empty}
-        </div>
+        <EmptyState
+          icon={faHourglassHalf}
+          title={stats.total === 0 ? 'No exchanges yet' : current.empty}
+          action={stats.total === 0 && <Link to="/matches" className="btn btn-sm">Find a swap partner</Link>}
+        >
+          {stats.total === 0 && 'Send your first request from your matches or the marketplace.'}
+        </EmptyState>
       ) : tab === 'pending' ? (
         <>
           {received.length > 0 && <><h3 className="section-title">Received ({received.length})</h3>{renderList(received)}</>}

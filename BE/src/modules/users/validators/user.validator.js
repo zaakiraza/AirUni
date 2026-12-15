@@ -19,6 +19,7 @@ export const updateProfileSchema = z
     name: z.string().trim().min(2, "Name must be at least 2 characters").max(60),
     university: z.string().trim().max(100),
     department: z.string().trim().max(100),
+    phone: z.string().trim().max(20, "Phone must be at most 20 characters").regex(/^[0-9+\-\s()]*$/, "Only digits, +, - and spaces"),
     bio: z.string().trim().max(500, "Bio must be at most 500 characters"),
     offeredSkills: skillList,
     desiredSkills: skillList,

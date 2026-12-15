@@ -1,4 +1,7 @@
 import { userRepo } from "../../users/repos/user.repo.js";
+import { exchangeRepo } from "../../exchanges/repos/exchange.repo.js";
+import { EXCHANGE_STATUS } from "../../../constants/exchangeStatus.js";
+import { notifyExchange } from "../../notifications/services/notification.service.js";
 import { ApiError } from "../../../utils/ApiError.js";
 import { ROLES } from "../../../constants/roles.js";
 
@@ -8,6 +11,21 @@ export const adminService = {
   async stats() {
     const [total, admins] = await Promise.all([userRepo.count(), userRepo.count({ role: ROLES.ADMIN })]);
     return { totalUsers: total, admins, students: total - admins };
+  },
+
+  listExchanges: (status) => exchangeRepo.listAll({ status }),
+
+  // Admin override: can move an exchange to any status
+  async setExchangeStatus(id, status) {
+    const exchange = await exchangeRepo.findById(id);
+    if (!exchange) throw new ApiError(404, "Exchange not found");
+    const now = new Date();
+    const updated = await exchangeRepo.updateStatus(id, {
+      status,
+      ...(status === EXCHANGE_STATUS.COMPLETED ? { completedAt: now } : { respondedAt: now }),
+    });
+    if (status !== exchange.status) notifyExchange("admin", updated);
+    return updated;
   },
 
   async deleteUser(adminId, id) {

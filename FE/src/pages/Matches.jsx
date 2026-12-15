@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { faCircleInfo, faPeopleArrows } from '@fortawesome/free-solid-svg-icons'
 import { matchApi } from '../api/match.api'
 import { useAuth } from '../hooks/useAuth'
+import EmptyState from '../components/EmptyState'
+import Icon from '../components/Icon'
 import MatchCard from '../components/MatchCard'
 import Spinner from '../components/Spinner'
 
@@ -29,26 +32,31 @@ export default function Matches() {
 
   return (
     <div className="container narrow">
-      <h1>Recommended for you</h1>
-      <p className="muted">
-        <b>Mutual</b> = you can teach what they want and they can teach what you want.
-      </p>
-      <div className="segmented" style={{ display: 'inline-flex', marginBottom: 16 }}>
+      <div className="page-head">
+        <h1>Your matches</h1>
+        <p>A <b>mutual</b> match means you can teach what they want, and they can teach what you want.</p>
+      </div>
+
+      <div className="segmented" style={{ marginBottom: 18 }}>
         <button className={type === 'mutual' ? 'active' : ''} onClick={() => setType('mutual')}>Mutual matches</button>
-        <button className={type === 'all' ? 'active' : ''} onClick={() => setType('all')}>Include partial</button>
+        <button className={type === 'all' ? 'active' : ''} onClick={() => setType('all')}>Include one-way</button>
       </div>
 
       {!hasSkills && (
-        <div className="card notice">
-          Add both the skills you <b>offer</b> and the skills you <b>want</b> in <Link to="/profile">your profile</Link> to get better matches.
+        <div className="filter-note">
+          <Icon icon={faCircleInfo} />
+          <span>Add both the skills you teach and the skills you want in <Link to="/profile"><b>your profile</b></Link> to get better matches.</span>
         </div>
       )}
 
       {loading ? <Spinner /> : !result.matches.length ? (
-        <div className="empty card">
-          No {type === 'mutual' ? 'mutual ' : ''}matches yet.{' '}
-          {type === 'mutual' ? 'Try “Include partial” or browse the marketplace.' : <Link to="/">Browse the marketplace</Link>}
-        </div>
+        <EmptyState
+          icon={faPeopleArrows}
+          title={type === 'mutual' ? 'No mutual matches yet' : 'No matches yet'}
+          action={<Link to="/" className="btn btn-sm">Browse the marketplace</Link>}
+        >
+          {type === 'mutual' ? 'Try including one-way matches, or check back as more students join.' : 'Add more skills to your profile to find people.'}
+        </EmptyState>
       ) : (
         <div className="stack">{result.matches.map((m) => <MatchCard key={m.student.id} item={m} />)}</div>
       )}
